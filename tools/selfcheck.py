@@ -13,6 +13,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -83,8 +84,10 @@ def run_tests(targets):
         return True
     cmd = [sys.executable, "-m", "pytest", *targets, "-q", "--no-header", "--tb=no",
            "-p", "no:cacheprovider"]
-    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, encoding="utf-8",
-                       env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+    with TemporaryDirectory(prefix="gpt-lab-pytest-", dir=ROOT) as tmpdir:
+        cmd += ["--basetemp", str(Path(tmpdir) / "pytest")]
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, encoding="utf-8",
+                           env={**os.environ, "PYTHONIOENCODING": "utf-8"})
     lines = [l for l in r.stdout.splitlines() if l.strip()]
     fails = [l for l in lines if l.startswith(("FAILED", "ERROR"))]
     summary = lines[-1] if lines else r.stderr.strip()[-300:]
