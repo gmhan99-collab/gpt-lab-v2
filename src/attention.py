@@ -63,4 +63,5 @@ class MultiHeadAttention(nn.Module):
         - 결합할 때 축을 바꾼 뒤 바로 view              -> RuntimeError (memory layout 문제)
         - self.dropout을 넘기지 않음                   -> attention dropout 테스트 실패
         """
+        
         raise NotImplementedError("MultiHeadAttention.forward를 구현하세요.")

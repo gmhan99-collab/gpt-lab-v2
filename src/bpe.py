@@ -112,11 +112,13 @@ class BPETokenizer:
         self._init_special_tokens()
         ids = [b + BYTE_OFFSET for b in corpus.encode("utf-8")]
         while len(self.id_to_token) < self.vocab_size:
-            if len(ids) < 2: break
+            if len(ids) < 2: 
+                break
 
             counts = get_pair_counts(ids)
             pair = max(counts, key = lambda p: (counts[p], -p[0], -p[1]))
-            if counts[pair] < 2: break
+            if counts[pair] < 2: 
+                break
 
             new_id = len(self.id_to_token)
             b = self.id_to_token[pair[0]] + self.id_to_token[pair[1]]
