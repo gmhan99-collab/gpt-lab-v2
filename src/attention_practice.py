@@ -43,7 +43,8 @@ def scaled_dot_product_attention(queries, keys, values, mask=None, dropout=None)
 
     # attn_scores = torch.dot(queries, keys)
     attn_scores = queries @ keys.transpose(-2, -1)
-    if mask is not None:
+
+    if mask is not None: # mask가 pytorch tensor일 때 bool로 해석을 못함.
         attn_scores = attn_scores.masked_fill(mask, float('-inf'))
         # attn_scores[..., mask] = float('-inf')
     attn_weights = torch.softmax(attn_scores/(keys.shape[-1]**0.5), dim = -1)
