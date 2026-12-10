@@ -185,6 +185,7 @@ step 150  loss 0.0041
 ```
 
 - 감성 분류 실행 조건 (backbone, 데이터 수, max_length, epoch):  
+
 | 항목 | smoke | light |
 | --- | --- | --- |
 | backbone | GPTModel (SMOKE_CONFIG) | GPTModel (LIGHT_CONFIG) |
@@ -220,18 +221,26 @@ Training accuracy: 55.00% | Validation accuracy: 49.69%
 | `TypeError: masked_fill() received an invalid combination of arguments - got (Dropout, int)` | `dropout=nn.Dropout(0.1)`, `attn_weights` (1,3,3) | `dropout` 인자는 bool mask 텐서가 아니라 `nn.Dropout` 모듈임 | dropout을 "가릴 위치 mask"로 오해함 | `dropout(attn_weights)`로 모듈을 호출하도록 수정. 반환 weight는 dropout 이전 값 → attention dropout 테스트 통과 |
 
 
-## 6. 참고와 AI 사용
+# 호기심 천국
+## MHA에서, Head의 수와 모델의 성능 사이에 어떤 상관이 있을까?
+- [Are Sixteen Heads Really Better than One?](https://arxiv.org/abs/1905.10650)
+- [Attention Is All You Need](https://arxiv.org/abs/1706.03762)
 
-AI 사용 자체는 감점 사유가 아닙니다. 사용 사실과 검증 과정을 기록합니다.
+![alt text](image-3.png)
 
-| 출처 (교재 / HINTS.md 단계 / 동료 / AI) | 질문·참고 내용 | 먼저 시도한 것 | 직접 검증한 방법 |
-|---|---|---|---|
-| | | | |
+헤드 수가 증가하면서, 품질이 좋아졌다가 도로 내려가는, U자형 Loss 그래프를 형성함.
 
----
+## 실제 실험
 
-## 7. 회고
+| n_heads | head_dim | train | val | gap | 초 |
+|---|---|---|---|---|---|
+| 1 | 128 | 5.214 | 5.417 | 0.202 | 43 |
+| 2 | 64 | 5.207 | 5.410 | 0.203 | 43 |
+| 4 | 32 | 5.207 | 5.406 | 0.199 | 46 |
+| 8 | 16 | 5.208 | 5.411 | 0.203 | 50 |
+| 16 | 8 | 5.204 | 5.405 | 0.201 | 62 |
 
-- 이해한 개념:
-- 남은 질문:
-- 다시 구현할 때 확인할 것:
+(무작위 추측 ln(1000) = 6.908)
+
+![alt text](image-4.png)
+
