@@ -138,7 +138,18 @@ class GPTModel(nn.Module):
         - 위치 인덱스는 0..T-1입니다. 입력과 같은 device에 만들어야 GPU에서 오류가 나지 않습니다.
         - logits는 softmax 전 점수입니다. loss는 train.py의 calc_loss_batch에서 계산합니다.
         """    
-        
+        B, T = in_idx.shape
+        tok_emb = self.tok_emb(in_idx)
+        pos_emb = self.pos_emb(torch.arange(T, device = in_idx.device))
+
+        x = tok_emb + pos_emb
+        x = self.drop_emb(x)
+        x = self.trf_blocks(x)
+        x = self.final_norm(x)
+
+        x = self.out_head(x)
+
+        return x
         raise NotImplementedError("GPTModel.forward를 구현하세요.")
 
 
@@ -158,4 +169,23 @@ def generate_text_simple(model, idx, max_new_tokens, context_size):
     생성 중에는 gradient가 필요 없으므로 torch.no_grad()로 감쌉니다.
     temperature/top-k를 붙인 확장판은 train.py의 generate()로 제공됩니다.
     """
+
+    for i in range(max_new_tokens):
+        tokens = idx[:, -context_size :]
+
+        # torch.no_grad()는 실행 시 PyTorch의 gradient 기록을 끄고, 나올 때 켠다.
+        # PyTorch는 평소 연산을 할 때마다 backward()를 위해 계산 그래프를 저장하는데,
+        # 텍스트 생성 중에는 학습을 하지 않으니 필요 없다.
+        with torch.no_grad():
+            logits = model(tokens)
+
+        logits = logits[:, -1, :]
+        # Softmax함수는 단조 함수다. (크기 순서를 뒤바꾸지 않음)
+        # 따라서 logits 텐서에 torch.argmax를 바로 적용할 수 있다.
+        prob = torch.softmax(logits, dim = -1)
+        highest = torch.argmax(prob, dim = -1, keepdim = True)
+        idx = torch.cat((idx, highest), dim = 1)
+
+    return idx
+
     raise NotImplementedError("generate_text_simple을 구현하세요.")

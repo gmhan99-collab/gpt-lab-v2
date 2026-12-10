@@ -97,6 +97,22 @@ def prepare_for_classification(model, num_classes=2):
 
     out_head를 교체하면 이 model로는 더 이상 다음 token을 생성할 수 없습니다.
     """
+    for param in model.parameters():
+        param.requires_grad = False
+
+    model.out_head = torch.nn.Linear(
+        in_features = model.out_head.weight.shape[-1],
+        out_features = num_classes
+    )
+    # print("shape of out_head weight")
+    # print(model.out_head.weight.shape),
+    for param in model.trf_blocks[-1].parameters():
+        param.requires_grad = True
+    for param in model.final_norm.parameters():
+        param.requires_grad = True
+
+    return model
+    
     raise NotImplementedError("prepare_for_classification을 구현하세요.")
 
 
@@ -119,6 +135,23 @@ def last_token_logits(model, input_batch, pad_token_id=0):
         뒤쪽이 <pad>로 채워져 있으면 padding 자리를 읽게 됩니다.
         같은 문장인데 padding 길이만 달라도 결과가 바뀝니다. 테스트가 이걸 잡습니다.
     """
+    logits = model(input_batch)
+    # input_batch != pad_token_id로 T, F로 이루어진 텐서 생성.
+    # .sum(dim = -1)로 T개수를 센 텐서 생성하고 1 뺌 (pad 이전 인덱스니까)
+    # .clamp로 -1이 된 인덱스를 0으로 바꿔 줌.
+    last = ((input_batch != pad_token_id).sum(dim = -1) - 1).clamp(min=0)
+
+    # advanced indexing
+    # input_batch.size(0)은 B 크기의 정수를 주는데, 
+    # arange함수로 0 ~ B - 1인 텐서를 만든다.
+    # advanced indexing으로 그 텐서와 last에서 하나씩 꺼내서 매칭한다.
+    # 결론적으로, last위치의 logits만 선택했다.
+    return logits[torch.arange(input_batch.size(0), device=input_batch.device), last, :]
+
+    # 마지막 logits만 반환하는 이유는, 헤드를 교체하더라도 GPT는 모든 토큰 위치에 head를 적용시킨다.
+    # 따라서 모든 토큰에 대해 긍정 / 부정 점수를 반환한다.
+    # 그런데, causal attention에 의해서 각 토큰은 자기 자신과 앞쪽 토큰 위치만 볼 수 있는데,
+    # 가장 마지막 유효 토큰의 위치에서는 사실 상 전체 입력을 볼 수 있으니 리뷰 전체의 정보가 반영될 수 있다.
     raise NotImplementedError("last_token_logits를 구현하세요.")
 
 
